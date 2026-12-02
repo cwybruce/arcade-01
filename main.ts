@@ -19,6 +19,18 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
+// Pre-flight: fail fast with a clear message when a required piece is missing,
+// instead of copying a partial tree and letting buildDossier refuse it later.
+const missing: string[] = [];
+if (!existsSync(join(here, 'game', 'index.html'))) missing.push('game/index.html is missing (the page a browser opens)');
+if (!existsSync(join(here, 'screenshots'))) missing.push('screenshots/ is missing (3 or 4 PNG or JPEG screenshots, the first by name the cover)');
+else if (readdirSync(join(here, 'screenshots')).filter((n) => !n.startsWith('.')).length === 0) missing.push('screenshots/ holds no image');
+if (missing.length > 0) {
+  console.error(`main.ts: cannot hand in this entry:\n  ${missing.join('\n  ')}`);
+  process.exitCode = 1;
+  process.exit(1);
+}
+
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
